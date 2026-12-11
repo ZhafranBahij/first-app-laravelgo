@@ -1,13 +1,17 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import type { SharedProps } from '../types/auth';
+
 interface Props {
     title: string;
     children: ReactNode;
 }
 
 export default function AppLayout({ title, children }: Props) {
-    const { toast } = usePage().flash;
+    const page = usePage<SharedProps>();
+    const { toast } = page.flash;
+    const { user } = page.props.auth;
 
     return (
         <>
@@ -25,6 +29,37 @@ export default function AppLayout({ title, children }: Props) {
                         >
                             Posts
                         </Link>
+
+                        <div className="ml-auto flex items-center gap-4">
+                            {user ? (
+                                <>
+                                    <span className="text-[#706f6c] dark:text-[#A1A09A]">{user.name}</span>
+                                    <Link
+                                        href="/logout"
+                                        method="post"
+                                        as="button"
+                                        className="text-[#706f6c] hover:text-[#1b1b18] dark:text-[#A1A09A] dark:hover:text-white"
+                                    >
+                                        Log out
+                                    </Link>
+                                </>
+                            ) : (
+                                <>
+                                    <Link
+                                        href="/login"
+                                        className="text-[#706f6c] hover:text-[#1b1b18] dark:text-[#A1A09A] dark:hover:text-white"
+                                    >
+                                        Log in
+                                    </Link>
+                                    <Link
+                                        href="/register"
+                                        className="text-[#706f6c] hover:text-[#1b1b18] dark:text-[#A1A09A] dark:hover:text-white"
+                                    >
+                                        Register
+                                    </Link>
+                                </>
+                            )}
+                        </div>
                     </nav>
                 </header>
 

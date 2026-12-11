@@ -1,12 +1,21 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
+import type { SharedProps } from '../types/auth';
 import { GoArtwork } from '../welcome/artwork';
+
+const primaryButton =
+    'inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white';
+
+const secondaryButton =
+    'inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]';
 
 interface Props {
     laravelVersion: string;
 }
 
 export default function Welcome({ laravelVersion }: Props) {
+    const { user } = usePage<SharedProps>().props.auth;
+
     return (
         <>
             <Head title="Laravel" />
@@ -57,16 +66,26 @@ export default function Welcome({ laravelVersion }: Props) {
                             </ul>
 
                             <ul className="flex gap-3 text-sm leading-normal">
-                                <li>
-                                    <a
-                                        href="https://cloud.laravel.com"
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
-                                    >
-                                        Deploy now
-                                    </a>
-                                </li>
+                                {user ? (
+                                    <li>
+                                        <Link href="/posts" className={primaryButton}>
+                                            Go to posts
+                                        </Link>
+                                    </li>
+                                ) : (
+                                    <>
+                                        <li>
+                                            <Link href="/login" className={primaryButton}>
+                                                Log in
+                                            </Link>
+                                        </li>
+                                        <li>
+                                            <Link href="/register" className={secondaryButton}>
+                                                Register
+                                            </Link>
+                                        </li>
+                                    </>
+                                )}
                             </ul>
 
                             <p className="mt-6 text-[#706f6c] lg:mt-8 dark:text-[#A1A09A]">

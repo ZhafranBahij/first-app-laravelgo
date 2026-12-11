@@ -1,6 +1,7 @@
 package posts
 
 import (
+	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -22,7 +23,7 @@ func (form *PostForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	posts, err := model.Query[models.Post]().Latest("created_at").OrderByDesc("id").Get(r)
+	posts, err := model.Query[models.Post]().With("user").Latest("created_at").OrderByDesc("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -41,6 +42,10 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	post := models.Post{Title: form.Title, Description: form.Description}
+	if user := models.CurrentUser(r); user != nil {
+		post.UserID = &user.ID
+	}
+
 	if err := model.Create(r, &post); err != nil {
 		return web.Fail(err)
 	}
@@ -56,12 +61,33 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Posts/Show", inertia.Props{"post": post})
+	if err := model.Load(r, &post, "user"); err != nil {
+		return web.Fail(err)
+	}
+
+	canUpdate, err := auth.Can(r, models.UpdatePost(&post))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	canDelete, err := auth.Can(r, models.DeletePost(&post))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Posts/Show", inertia.Props{
+		"post": post,
+		"can":  map[string]bool{"update": canUpdate, "delete": canDelete},
+	})
 }
 
 func Edit(r *web.Request) *web.Response {
 	post, err := model.FromRoute[models.Post](r, "post")
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, models.UpdatePost(&post)); err != nil {
 		return web.Fail(err)
 	}
 
@@ -71,6 +97,10 @@ func Edit(r *web.Request) *web.Response {
 func Update(r *web.Request) *web.Response {
 	post, err := model.FromRoute[models.Post](r, "post")
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, models.UpdatePost(&post)); err != nil {
 		return web.Fail(err)
 	}
 
@@ -93,6 +123,10 @@ func Update(r *web.Request) *web.Response {
 func Destroy(r *web.Request) *web.Response {
 	post, err := model.FromRoute[models.Post](r, "post")
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, models.DeletePost(&post)); err != nil {
 		return web.Fail(err)
 	}
 

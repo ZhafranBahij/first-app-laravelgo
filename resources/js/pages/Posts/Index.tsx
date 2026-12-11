@@ -33,6 +33,9 @@ export default function Index({ posts }: Props) {
                                 className="flex flex-col gap-1 px-4 py-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
                             >
                                 <span className="font-medium">{post.title}</span>
+                                <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                    by {post.user?.name ?? 'Guest'}
+                                </span>
                                 {post.description && (
                                     <span className="line-clamp-2 text-sm text-[#706f6c] dark:text-[#A1A09A]">
                                         {post.description}
