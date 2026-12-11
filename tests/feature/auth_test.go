@@ -36,6 +36,8 @@ func TestUsersCanRegister(t *testing.T) {
 		AssertAuthenticated()
 
 	client.AssertDatabaseHas("users", db.Values{"name": "Jane Doe", "email": "jane@example.com"})
+
+	client.Get("/posts").AssertProp("can.create", true)
 }
 
 func TestRegistrationRequiresAConfirmedPasswordAndUniqueEmail(t *testing.T) {

@@ -26,16 +26,19 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
+
+		route.Resource("posts", routing.Resource{
+			Create:  posts.Create,
+			Store:   posts.Store,
+			Edit:    posts.Edit,
+			Update:  posts.Update,
+			Destroy: posts.Destroy,
+		})
 	})
 
 	route.Resource("posts", routing.Resource{
-		Index:   posts.Index,
-		Create:  posts.Create,
-		Store:   posts.Store,
-		Show:    posts.Show,
-		Edit:    posts.Edit,
-		Update:  posts.Update,
-		Destroy: posts.Destroy,
+		Index: posts.Index,
+		Show:  posts.Show,
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

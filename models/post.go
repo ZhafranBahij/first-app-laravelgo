@@ -18,23 +18,42 @@ type Post struct {
 	User *User `json:"user,omitzero" model:"belongs_to"`
 }
 
-func UpdatePost(post *Post) auth.GuestAbility[User] {
-	return func(_ context.Context, user *User) error {
-		return auth.Allow(canManagePost(user, post))
+func CreatePost() auth.Ability[User] {
+	return func(ctx context.Context, user *User) error {
+		permitted, err := user.HasPermission(ctx, PermissionCreatePosts)
+		if err != nil {
+			return err
+		}
+
+		return auth.Allow(permitted)
 	}
 }
 
-func DeletePost(post *Post) auth.GuestAbility[User] {
-	return func(_ context.Context, user *User) error {
-		return auth.Allow(canManagePost(user, post))
+func UpdatePost(post *Post) auth.Ability[User] {
+	return func(ctx context.Context, user *User) error {
+		return authorizePostManagement(ctx, user, post, PermissionUpdateOwnPosts, PermissionUpdateAnyPosts)
 	}
 }
 
-// Guest posts have no owner, so anyone may manage them...
-func canManagePost(user *User, post *Post) bool {
-	if post.UserID == nil {
-		return true
+func DeletePost(post *Post) auth.Ability[User] {
+	return func(ctx context.Context, user *User) error {
+		return authorizePostManagement(ctx, user, post, PermissionDeleteOwnPosts, PermissionDeleteAnyPosts)
+	}
+}
+
+// Ownerless guest posts are treated like anyone else's post, so only the "any" permission covers them.
+func authorizePostManagement(ctx context.Context, user *User, post *Post, ownPermission, anyPermission string) error {
+	if post.UserID != nil && *post.UserID == user.ID {
+		permitted, err := user.HasPermission(ctx, ownPermission)
+		if err != nil || permitted {
+			return err
+		}
 	}
 
-	return user != nil && user.ID == *post.UserID
+	permitted, err := user.HasPermission(ctx, anyPermission)
+	if err != nil {
+		return err
+	}
+
+	return auth.Allow(permitted)
 }

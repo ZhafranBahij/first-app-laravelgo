@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/model"
 )
 
 type User struct {
@@ -17,6 +18,8 @@ type User struct {
 	RememberToken   *string    `json:"-"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+
+	Roles []Role `json:"roles,omitzero" model:"belongs_to_many"`
 }
 
 func (u User) AuthIdentifier() string {
@@ -37,4 +40,11 @@ func (u User) AuthRememberToken() string {
 
 func CurrentUser(ctx context.Context) *User {
 	return auth.User[User](ctx)
+}
+
+func (user User) HasPermission(ctx context.Context, name string) (bool, error) {
+	return model.Query[Permission]().
+		WhereEq("name", name).
+		WhereRelationEq("roles.users", "users.id", user.ID).
+		Exists(ctx)
 }

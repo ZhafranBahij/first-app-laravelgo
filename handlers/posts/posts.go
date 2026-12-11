@@ -28,23 +28,37 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Posts/Index", inertia.Props{"posts": posts})
+	canCreate, err := auth.Can(r, models.CreatePost())
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Posts/Index", inertia.Props{
+		"posts": posts,
+		"can":   map[string]bool{"create": canCreate},
+	})
 }
 
 func Create(r *web.Request) *web.Response {
+	if err := auth.Authorize(r, models.CreatePost()); err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Posts/Create", inertia.Props{})
 }
 
 func Store(r *web.Request) *web.Response {
+	if err := auth.Authorize(r, models.CreatePost()); err != nil {
+		return web.Fail(err)
+	}
+
 	form, err := r.Validate[PostForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	post := models.Post{Title: form.Title, Description: form.Description}
-	if user := models.CurrentUser(r); user != nil {
-		post.UserID = &user.ID
-	}
+	user := models.CurrentUser(r)
+	post := models.Post{UserID: &user.ID, Title: form.Title, Description: form.Description}
 
 	if err := model.Create(r, &post); err != nil {
 		return web.Fail(err)
