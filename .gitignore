@@ -19,3 +19,6 @@
 /storage/framework/air
 /storage/framework/air-queue
 Thumbs.db
+/storage/*.sqlite
+/storage/*.sqlite-shm
+/storage/*.sqlite-wal
